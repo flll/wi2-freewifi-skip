@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse check (pwsh 7)
+        shell: pwsh
+        run: |
+          $errs = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/freewifi-skip.ps1", [ref]$null, [ref]$errs) | Out-Null
+          if ($errs) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          'PARSE OK (pwsh)'
+
+      - name: Parse check (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $errs = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/freewifi-skip.ps1", [ref]$null, [ref]$errs) | Out-Null
+          if ($errs) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          'PARSE OK (5.1)'
+
+      - name: E2E against mock Wi2 gateway (pwsh 7)
+        shell: pwsh
+        run: ./tests/run-tests.ps1
+
+      - name: E2E against mock Wi2 gateway (Windows PowerShell 5.1)
+        shell: powershell
+        run: ./tests/run-tests.ps1 -Port 18478
